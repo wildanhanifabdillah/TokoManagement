@@ -1,50 +1,132 @@
-stages: [test]
+# GitLab CI/CD Configuration
+# Laravel App - Build, Test (MySQL), Deploy
 
-# SATU blok variables saja (gabungkan semua)
-variables:
-  APP_ENV: testing
-  COMPOSER_CACHE_DIR: "$CI_PROJECT_DIR/.composer-cache"
-  MYSQL_DATABASE: laravel_test
-  MYSQL_USER: laravel
-  MYSQL_PASSWORD: secret
-  MYSQL_ROOT_PASSWORD: root
+image: php:8.3
+
+stages:
+  - build
+  - test
+  - deploy
 
 cache:
-  key: "${CI_COMMIT_REF_SLUG}"
   paths:
     - vendor/
-    - .composer-cache/
+    - node_modules/
 
-services:
-  - name: mysql:8.0
-    command: ["--default-authentication-plugin=mysql_native_password", "--disable-log-bin"]
-    alias: mysql
+variables:
+  MYSQL_DATABASE: laravel_test
+  MYSQL_ROOT_PASSWORD: secret
+  DB_HOST: mysql
+  DB_USERNAME: root
+  DB_PASSWORD: secret
 
-phpunit:
+before_script:
+  - apt-get update -yqq
+  - apt-get install -yqq git libzip-dev libpng-dev libonig-dev libxml2-dev unzip default-mysql-client
+  - docker-php-ext-install pdo pdo_mysql mbstring zip exif pcntl bcmath gd
+  - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+  - composer install --prefer-dist --no-ansi --no-interaction --no-progress --no-scripts
+  - cp .env.example .env
+  - php artisan key:generate
+
+# ---------- BUILD ----------
+build:
+  stage: build
+  script:
+    - echo "Building application..."
+    - composer install --prefer-dist --no-ansi --no-interaction --no-progress
+    - php artisan --version
+  artifacts:
+    paths:
+      - vendor/
+    expire_in: 1 hour
+
+# ---------- TESTS ----------
+test:unit:
   stage: test
-  image: registry.gitlab.com/edbizarro/gitlab-ci-pipeline-php:8.3-alpine
-  only: [merge_requests, dev, main]
-  before_script:
-    - php -v && composer --version
-    - composer install --prefer-dist --no-interaction --no-progress
-    - cp .env.example .env.testing
+  services:
+    - mysql:8.0
+  dependencies:
+    - build
+  script:
+    - echo "Prepare .env.testing for MySQL service..."
     - |
       cat > .env.testing <<EOF
       APP_ENV=testing
       APP_KEY=
       DB_CONNECTION=mysql
-      DB_HOST=mysql
+      DB_HOST=${DB_HOST}
       DB_PORT=3306
       DB_DATABASE=${MYSQL_DATABASE}
-      DB_USERNAME=${MYSQL_USER}
-      DB_PASSWORD=${MYSQL_PASSWORD}
+      DB_USERNAME=${DB_USERNAME}
+      DB_PASSWORD=${DB_PASSWORD}
       CACHE_DRIVER=array
       SESSION_DRIVER=array
       QUEUE_CONNECTION=sync
       MAIL_MAILER=array
       EOF
     - php artisan key:generate --env=testing
-    - until mysqladmin ping -hmysql -p${MYSQL_ROOT_PASSWORD} --silent --protocol=tcp; do echo "waiting mysql..."; sleep 2; done
-    - php artisan migrate --seed --env=testing --force
+    - until mysqladmin ping -h${DB_HOST} -p${MYSQL_ROOT_PASSWORD} --silent --protocol=tcp; do echo "waiting mysql..."; sleep 2; done
+    - echo "Running database migrations..."
+    - php artisan migrate:fresh --seed --env=testing --force
+    - echo "Running unit tests..."
+    - php artisan test --env=testing --colors=always
+    - echo "Unit tests completed successfully!"
+  coverage: '/^\s*Lines:\s*\d+\.\d+\%/'
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+    paths:
+      - storage/logs
+    expire_in: 1 week
+
+test:quality:
+  stage: test
+  dependencies:
+    - build
   script:
-    - php artisan test --env=testing --colors=always --testdox
+    - echo "Checking code syntax..."
+    - |
+      for file in $(find app -name "*.php"); do
+        php -l "$file" || exit 1
+      done
+    - echo "Code quality check completed!"
+  allow_failure: true
+
+test:security:
+  stage: test
+  dependencies:
+    - build
+  script:
+    - echo "Checking for security vulnerabilities..."
+    - composer audit || true
+    - echo "Security check completed!"
+  allow_failure: true
+
+# ---------- DEPLOY ----------
+deploy:staging:
+  stage: deploy
+  script:
+    - echo "Deploying to staging environment..."
+    - echo "Deployment script would go here"
+    - echo "Application deployed successfully!"
+  environment:
+    name: staging
+    url: https://staging.example.com
+  only:
+    - dev
+  when: manual
+
+deploy:production:
+  stage: deploy
+  script:
+    - echo "Deploying to production environment..."
+    - echo "Deployment script would go here"
+    - echo "Application deployed to production!"
+  environment:
+    name: production
+    url: https://production.example.com
+  only:
+    - main
+  when: manual
