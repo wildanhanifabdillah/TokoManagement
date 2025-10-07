@@ -71,7 +71,7 @@ test:unit:
     - php artisan migrate:fresh --seed --env=testing --force
     - echo "Running unit tests..."
     - php artisan test --env=testing --colors=always
-    - echo "Unit tests completed successfully!"
+    - echo "Unit tests completed successfully"
   coverage: '/^\s*Lines:\s*\d+\.\d+\%/'
   artifacts:
     when: always
