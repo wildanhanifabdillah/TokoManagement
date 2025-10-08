@@ -22,7 +22,7 @@
 <body class="bg-light">
   <nav class="navbar navbar-expand-lg bg-white border-bottom">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="/">KEPL UTS</a>
+      <a class="navbar-brand fw-bold" href="/">Manajamen Toko</a>
       <div class="ms-auto">
         <span id="userEmail" class="me-3 text-muted"></span>
         <button id="btnLogout" class="btn btn-outline-danger btn-sm">Logout</button>
