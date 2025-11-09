@@ -18,3 +18,4 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('customers', CustomerController::class);
     Route::apiResource('orders',    OrderController::class);
 });
+

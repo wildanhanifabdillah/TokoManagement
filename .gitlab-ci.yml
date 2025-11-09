@@ -1,6 +1,4 @@
 # GitLab CI/CD Configuration
-# Laravel Sales Application - Continuous Integration & Deployment
-
 image: php:8.3
 
 stages:
@@ -28,7 +26,6 @@ before_script:
   - apt-get install -yqq git libzip-dev libpng-dev libonig-dev libxml2-dev unzip default-mysql-client
   - docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd
   - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
-  # install dengan dev deps (phpunit) supaya bisa dipakai di stage test
   - composer install --prefer-dist --no-ansi --no-interaction --no-progress
   - cp .env.example .env
   - php artisan key:generate
