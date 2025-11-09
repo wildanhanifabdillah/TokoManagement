@@ -11,6 +11,7 @@ cache:
   paths:
     - vendor/
     - node_modules/
+    - public/build/
 
 variables:
   MYSQL_DATABASE: laravel_test
@@ -23,7 +24,7 @@ variables:
 
 before_script:
   - apt-get update -yqq
-  - apt-get install -yqq git libzip-dev libpng-dev libonig-dev libxml2-dev unzip default-mysql-client
+  - apt-get install -yqq git curl ca-certificates libzip-dev libpng-dev libonig-dev libxml2-dev unzip default-mysql-client
   - docker-php-ext-install pdo_mysql mbstring zip exif pcntl bcmath gd
   - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
   - composer install --prefer-dist --no-ansi --no-interaction --no-progress
@@ -36,6 +37,12 @@ build:
   script:
     - echo "Building application..."
     - composer install --prefer-dist --no-ansi --no-interaction --no-progress
+    # Install Node.js (v20) and build Vite assets for @vite directive
+    - curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
+    - apt-get install -yqq nodejs
+    - node -v && npm -v
+    - npm ci
+    - npm run build
     - php artisan config:cache
     - php artisan route:cache
     - php artisan view:cache
@@ -44,6 +51,7 @@ build:
     paths:
       - vendor/
       - bootstrap/cache/
+      - public/build/
     expire_in: 1 hour
   only: [main, dev]
 
@@ -133,4 +141,3 @@ deploy:production:
     - echo "Deploying to production (simulation)..."
   only: [main]
   when: manual
-
