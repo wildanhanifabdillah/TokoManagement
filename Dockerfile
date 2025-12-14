@@ -1,7 +1,7 @@
 ARG PHP_VERSION=8.3
 
 # Composer (prod) vendor
-FROM composer:2 AS vendor-prod
+FROM composer:2.7 AS vendor-prod
 WORKDIR /app
 COPY composer.json composer.lock* ./
 RUN composer install --no-dev --prefer-dist --no-progress --no-scripts --optimize-autoloader
