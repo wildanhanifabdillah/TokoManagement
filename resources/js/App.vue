@@ -1,9 +1,9 @@
 <template>
-  <nav class="navbar navbar-expand-lg bg-white border-bottom">
+  <nav class="navbar navbar-expand-lg bg-white border-bottom shadow-sm">
     <div class="container">
-      <a class="navbar-brand fw-bold" href="/">Manajamen Toko</a>
-      <div class="ms-auto" v-if="isAuthed">
-        <span class="me-3 text-muted">{{ email }}</span>
+      <a class="navbar-brand fw-bold" href="/">Manajemen Toko</a>
+      <div class="ms-auto d-flex align-items-center gap-2" v-if="isAuthed">
+        <span class="badge bg-secondary-subtle text-secondary border">{{ email }}</span>
         <button class="btn btn-outline-danger btn-sm" @click="logout">Logout</button>
       </div>
     </div>
@@ -11,8 +11,7 @@
   <div class="container py-4">
     <router-view />
   </div>
-  <div class="text-center text-muted small mb-3">&nbsp;</div>
-  </template>
+</template>
 
 <script setup>
 import { computed } from 'vue';
@@ -29,7 +28,12 @@ async function logout(){
 </script>
 
 <style scoped>
-.pointer{cursor:pointer}
-.hidden{display:none}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+:global(body){
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #f7f8fa;
+}
+.badge.bg-secondary-subtle {
+  background: #eef1f4;
+}
 </style>
-

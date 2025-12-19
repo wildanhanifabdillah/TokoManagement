@@ -76,8 +76,9 @@ services:
     # Can be disabled in production; used to satisfy JS App container requirement
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    image: gcr.io/cadvisor/cadvisor:v0.47.2
     container_name: cadvisor
+    privileged: true
     ports:
       - "8085:8080"
     command:
@@ -88,8 +89,8 @@ services:
       - /var/run:/var/run:ro
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
-      - /dev/disk/:/dev/disk:ro
     restart: unless-stopped
+
 
   prometheus:
     image: prom/prometheus:v2.54.0
